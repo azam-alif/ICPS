@@ -1,0 +1,36 @@
+body {
+    font-family: Arial, sans-serif;
+    color: var(--text);
+}
+
+.poster-header h1 {
+    font-size: 52pt;
+    line-height: 1.15;
+    color: var(--primary);
+    text-align: center;
+}
+
+.authors, .affiliation {
+    text-align: center;
+    font-size: 19pt;
+}
+
+.paper-id {
+    text-align: center;
+    font-size: 14pt;
+    font-weight: bold;
+}
+
+.card h2 {
+    font-size: 23pt;
+}
+
+.card p {
+    font-size: 17pt;
+    line-height: 1.45;
+}
+
+.poster-footer {
+    font-size: 14pt;
+    text-align: center;
+}

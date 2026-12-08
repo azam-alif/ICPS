@@ -1,0 +1,30 @@
+<h2>Workflow</h2>
+
+<div class="workflow-chart">
+  <div class="flow-box">Raw Image</div>
+  <div class="flow-connector flow-connector--arrow"></div>
+
+  <div class="flow-box">Quality Score</div>
+  <div class="flow-connector flow-connector--arrow"></div>
+
+  <div class="flow-decision">Quality ≥ 7.0?</div>
+  <div class="flow-connector"></div>
+
+  <div class="flow-branches">
+    <div class="flow-branch">
+      <span class="flow-label">YES</span>
+      <div class="flow-connector flow-connector--grow"></div>
+    </div>
+
+    <div class="flow-branch">
+      <span class="flow-label">NO</span>
+      <div class="flow-connector flow-connector--arrow"></div>
+      <div class="flow-box">PINN Model</div>
+      <div class="flow-connector"></div>
+    </div>
+  </div>
+
+  <div class="flow-merge"></div>
+  <div class="flow-connector flow-connector--arrow" style="margin-top:calc(var(--flow-gap) * -1)"></div>
+  <div class="flow-box">Further Research</div>
+</div>

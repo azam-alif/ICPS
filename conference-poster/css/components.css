@@ -1,0 +1,238 @@
+.logos {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo-placeholder {
+    width: 100mm;
+    height: 30mm;
+    border: 1px dashed var(--border-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 13pt;
+}
+
+.card {
+    --card-accent: var(--color-navy);
+
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-top: none;
+    border-radius: 3mm;
+    padding: 0;
+    overflow: hidden;
+}
+
+.card h2 {
+    background: var(--card-accent);
+    color: white;
+    font-size: 23pt;
+    margin: 0;
+    padding: 4mm 5mm;
+}
+
+.introduction,
+.conclusion {
+    background: var(--bg-tan-card);
+    border-color: var(--border-tan);
+    border-top-color: var(--color-olive);
+}
+
+.methods,
+.analysis,
+.results {
+    border-top-color: var(--color-int8-blue);
+}
+
+.figure-placeholder {
+    height: 100mm;
+    background: var(--bg-subpanel);
+    border: 1px dashed var(--border-card);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-muted);
+}
+
+.poster-header {
+    background: var(--bg-header);
+    padding: 10mm;
+}
+
+.poster-footer {
+    background: var(--color-navy);
+    color: var(--text-on-dark);
+    padding: 5mm;
+}
+
+/* Poster card accents */
+
+.coefficient,
+.workflow,
+.future {
+    border-top-color: var(--color-navy);
+}
+
+.pinn,
+.quality {
+    border-top-color: var(--color-int8-blue);
+}
+.introduction,
+.conclusion {
+    --card-accent: var(--color-olive);
+}
+
+.pinn,
+.quality,
+.methods,
+.analysis,
+.results {
+    --card-accent: var(--color-int8-blue);
+
+}
+
+
+/* ---------- Workflow flowchart ---------- */
+
+.workflow-chart {
+    --flow-line: var(--color-navy);
+    --flow-line-w: 0.9mm;
+    --flow-gap: 8mm;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 5mm;
+}
+
+.flow-box {
+    background: var(--bg-subpanel);
+    border: 1px solid var(--border-card);
+    border-radius: 2mm;
+    padding: 4mm 8mm;
+    text-align: center;
+    font-weight: bold;
+    font-size: 17pt;
+    width: 75%;
+}
+
+.flow-decision {
+    background: var(--color-navy);
+    color: var(--text-on-dark);
+    padding: 5mm 8mm;
+    border-radius: 2mm;
+    font-weight: bold;
+    font-size: 17pt;
+    text-align: center;
+}
+
+/* Vertical connector; add .flow-connector--arrow for an arrowhead,
+   .flow-connector--grow to stretch to fill the column */
+.flow-connector {
+    position: relative;
+    width: var(--flow-line-w);
+    height: var(--flow-gap);
+    background: var(--flow-line);
+    flex-shrink: 0;
+}
+
+.flow-connector--grow {
+    flex: 1;
+    height: auto;
+    min-height: var(--flow-gap);
+}
+
+.flow-connector--arrow::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    border-left: 2.5mm solid transparent;
+    border-right: 2.5mm solid transparent;
+    border-top: 4mm solid var(--flow-line);
+}
+
+/* Split into branches */
+.flow-branches {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    text-align: center;
+}
+
+/* horizontal bar joining the two branch stems */
+.flow-branches::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 25%;
+    right: 25%;
+    height: var(--flow-line-w);
+    background: var(--flow-line);
+}
+
+.flow-branch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 3mm;
+}
+
+/* stem from the split bar down to each label */
+.flow-branch::before {
+    content: "";
+    width: var(--flow-line-w);
+    height: var(--flow-gap);
+    background: var(--flow-line);
+    flex-shrink: 0;
+}
+
+.flow-branch .flow-box {
+    width: 100%;
+    margin-top: 0;
+}
+
+.flow-label {
+    font-weight: bold;
+    font-size: 14pt;
+    padding: 1mm 4mm;
+    margin: 1mm 0;
+    border-radius: 2mm;
+    background: var(--bg-soft-blue);
+    color: var(--color-navy);
+}
+
+/* Merge back into one line */
+.flow-merge {
+    position: relative;
+    width: 100%;
+    height: var(--flow-gap);
+    --head: 4mm;
+}
+
+.flow-merge::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 25%;
+    right: 25%;
+    height: var(--flow-line-w);
+    background: var(--flow-line);
+}
+
+.flow-merge::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: var(--flow-line-w);
+    height: 100%;
+    background: var(--flow-line);
+}

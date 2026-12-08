@@ -1,0 +1,42 @@
+:root {
+  --bg-canvas: #E8EFF5;
+  --bg-header: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-tan-card: #EDE8DC;
+  --bg-soft-blue: #DCE7F2;
+  --bg-collapse-cell: #D1D9E4;
+  --bg-subpanel: #F4F7FA;
+
+  --border-card: #B8C7D9;
+  --border-tan: #C9BFA8;
+  --border-table: #94A3B8;
+
+  --color-navy: #153E6C;
+  --color-olive: #7D6636;
+  --color-int8-blue: #285A8C;
+  --color-orange: #D96B27;
+  --color-bmvc: #7A1F3D;
+
+  --text-primary: #1E293B;
+  --text-muted: #475569;
+  --text-on-dark: #FFFFFF;
+
+  --box-param-green: #D9EAD3;
+  --box-grad-green: #E2EFDA;
+  --box-output-yellow: #FFF2CC;
+  --box-accuracy-blue: #CFE2F3;
+
+  --bar-other-kernels: #1A3B63;
+  --bar-broken-fusion: #4A729A;
+  --bar-oob-overhead: #A3B8CC;
+
+  --bg-qr-dark: #4A3D28;
+    --poster-width: 841mm;
+    --poster-height: 1189mm;
+    --background: var(--bg-canvas);
+    --primary: var(--color-navy);
+    --text: var(--text-primary);
+    --poster-padding: 20mm 22mm;
+    --card-gap: 10mm;
+    --card-padding: 8mm;
+}

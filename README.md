@@ -1,15 +1,17 @@
-# ICPS — DeBCR Offline (CPU) Usage Guide
+# pcm-qar — Phase-Contrast Microscopy Quality Assessment and Restoration
+
+Phase-contrast microscopy image quality assessment and restoration using reference-free metrics and DeBCR.
 
 Run the **DeBCR** (Denoising, Deblurring, and optical Deconvolution) model
-**offline without a GPU** on a single microscopy image, and measure the
-**quality score** of any image.
+**offline without a GPU** on a single phase-contrast microscopy image, and measure
+the **quality score** of any image using reference-free metrics.
 
 This repository contains:
 
 | Directory / file | Purpose |
 |---|---|
 | `run_debcr.sh` | End-to-end CPU pipeline: prepare → preprocess → DeBCR inference → postprocess |
-| `quality/` | Standalone microscopy image quality scorer (0–10 score, no neural network) |
+| `quality/` | Standalone reference-free microscopy image quality scorer (0–10 score, no neural network) |
 | `debcr-reconstruction/` | DeBCR source submodule (https://github.com/leeroyhannover/DeBCR) |
 
 ---
@@ -17,8 +19,8 @@ This repository contains:
 ## 0. Clone this directory
 
 ```bash
-git clone --recurse-submodules https://github.com/azam-alif/ICPS.git
-cd ICPS
+git clone --recurse-submodules https://github.com/azam-alif/ICPS.git pcm-qar
+cd pcm-qar
 ```
 
 > The `--recurse-submodules` flag clones the DeBCR submodule into
@@ -63,7 +65,7 @@ no neural network). See `quality/README.md` for the full internals.
 
 ### Run on one image
 
-From this repository root (`ICPS/`):
+From this repository root (`pcm-qar/`):
 
 ```bash
 python quality/quality_score.py quality/images/1.bmp
@@ -166,8 +168,8 @@ Use **`postprocessed/image_23_restored.png`** as the enhanced/restored image.
 
 ```bash
 # Clone once
-git clone --recurse-submodules https://github.com/azam-alif/ICPS.git
-cd ICPS
+git clone --recurse-submodules https://github.com/azam-alif/ICPS.git pcm-qar
+cd pcm-qar
 chmod +x run_debcr.sh
 
 # 1) Score the original image
@@ -177,7 +179,7 @@ python quality/quality_score.py my_image.tif
 ./run_debcr.sh my_image.tif
 
 # 3) Score the restored image to compare
-python quality/quality_score.sh /home/azam/test/debcr_my_image/postprocessed/image_23_restored.png
+python quality/quality_score.py /home/azam/test/debcr_my_image/postprocessed/image_23_restored.png
 ```
 
 ---

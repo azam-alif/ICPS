@@ -1,6 +1,6 @@
 # prepare.md — build plan for pcm-qar (agent instructions)
 
-PROGRESS: 21 of 26 steps done. NEXT STEP: 22
+PROGRESS: 24 of 26 steps done. NEXT STEP: 25
 
 You are working inside the `pcm-qar` repository (the current directory is the repo root).
 Follow this file step by step. This file is the only memory between agents.
@@ -145,17 +145,17 @@ pcm-qar/
   Verify and fix with tests: 8-bit and 16-bit images, grayscale and RGB, png/tif/bmp/jpg, image sizes 64x64 up to 4000x4000, not multiple of 128, very small image (below the minimum used by the metrics gives a clear per-image error, not a crash), file names with spaces and non-ASCII characters, session folder with 600 files (time it; print progress), read-only session folder, output folder that already exists, Windows-style path handling through `pathlib`, running from any working directory, `calibrate` with 100 rated images and with extra unrated images in the folder.
   Check: all the above covered by tests or one documented manual run (record the timing numbers in `developer.md` section "Performance").
 
-- [ ] **Step 22 — Version pinning and clean-install proof.**
+- [x] **Step 22 — Version pinning and clean-install proof.**
   Pin exact versions in `pyproject.toml` for numpy, Pillow, and the `restore` extra (TensorFlow and whatever DeBCR needs), based on what you actually tested. Create a brand-new venv outside the repo, run `pip install -e ".[restore,dev]"`, `pcm-qar setup`, `pcm-qar check`, `pytest -q tests`. Record Python versions tested in `developer.md`. Also prove the install does not depend on the checkout: copy the repo to a temp folder, run a NON-editable `pip install ".[restore]"` from the copy in another fresh venv, delete the copy, then from a different working directory run `pcm-qar setup`, `pcm-qar check`, `pcm-qar calibrate` and `pcm-qar sort` on a copy of the demo data.
   Check: all four commands succeed in the fresh venv.
 
 ### Phase G — Cleanup, documents, final
 
-- [ ] **Step 23 — Remove the old code.**
+- [x] **Step 23 — Remove the old code.**
   Delete `quality/` (all of it, including `CALIBRATION_REPORT.*`, `calibration_results.json`, old `config.py`, `calibrate.py`, `final_validation.py`, `quality_score.py`) and `run_debcr.sh`. Make sure nothing else refers to them.
   Check: `grep -r "quality/" --include="*.py" --include="*.md" --include="*.toml" .` returns nothing relevant; tests still pass.
 
-- [ ] **Step 24 — Make `developer.md` match reality.**
+- [x] **Step 24 — Make `developer.md` match reality.**
   Every file and folder listed in `developer.md` exists, and every file in the repo (except caches) is listed. Fill every `{{...}}` placeholder. Update libraries and versions, CLI options, JSON schema, algorithms, the "Decisions" log and the "Performance" numbers. Remove statements that turned out false.
   Check: a script in a temp dir lists repo files and diffs them with the tree in `developer.md`; no difference; no `{{` left.
 

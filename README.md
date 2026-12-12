@@ -1,215 +1,202 @@
-# pcm-qar — Phase-Contrast Microscopy Quality Assessment and Restoration
+# pcm-qar
 
-Phase-contrast microscopy image quality assessment and restoration using reference-free metrics and DeBCR.
+**Phase-contrast microscopy quality assessment and restoration.**
 
-Run the **DeBCR** (Denoising, Deblurring, and optical Deconvolution) model
-**offline without a GPU** on a single phase-contrast microscopy image, and measure
-the **quality score** of any image using reference-free metrics.
+After an imaging session you may have 500–600 images. Checking them one by one is slow. `pcm-qar` does it for you:
 
-This repository contains:
+1. You rate about 10 of your own images (a number from 0 to 10) in a CSV file.
+2. `pcm-qar` learns what *you* call a good image (this is called **calibration**).
+3. For every new session, it scores each image from 0 to 10 and sorts the images into folders:
 
-| Directory / file | Purpose |
+| Folder | What goes in |
 |---|---|
-| `run_debcr.sh` | End-to-end CPU pipeline: prepare → preprocess → DeBCR inference → postprocess |
-| `quality/` | Standalone reference-free microscopy image quality scorer (0–10 score, no neural network) |
-| `debcr-reconstruction/` | DeBCR source submodule (https://github.com/leeroyhannover/DeBCR) |
+| `good/` | images with score **at or above** your threshold (for example 7) |
+| `bad/` | images with score **below** your threshold |
+| `restored/` | the `bad/` images after restoration with the DeBCR neural network |
+
+Your original images are never changed or moved. They are only copied.
 
 ---
 
-## 0. Clone this directory
+## 1. What you need
+
+- Python {{PYTHON_VERSIONS}}
+- Git
+- An internet connection for the first setup (the DeBCR model is downloaded once)
+- About 3 GB of free disk space if you want the restoration step (TensorFlow and the DeBCR model)
+- {{GPU_NOTE}}
+
+Windows, Linux and macOS are supported.
+
+## 2. Install
 
 ```bash
-git clone --recurse-submodules https://github.com/azam-alif/ICPS.git pcm-qar
+git clone https://github.com/azam-alif/pcm-qar
 cd pcm-qar
+
+python -m venv .venv                 # optional but recommended
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+
+pip install ".[restore]"             # scoring + restoration
+pcm-qar setup                        # downloads the trained DeBCR model (once)
+pcm-qar check                        # confirms that everything works
 ```
 
-> The `--recurse-submodules` flag clones the DeBCR submodule into
-> `debcr-reconstruction/`. If you already cloned without it, run:
-> ```bash
-> git submodule update --init --recursive
-> ```
-
----
-
-## Prerequisites
-
-The pipeline in `run_debcr.sh` is hard-wired to the following paths on this
-machine (edit the script if you run it elsewhere):
-
-| Item | Path |
-|---|---|
-| Python interpreter (micromamba env `debcr`, CPU TensorFlow) | `/home/azam/micromamba/envs/debcr/bin/python` |
-| Image preparation script | `/home/azam/test/prepare_debcr_image.py` |
-| DeBCR preprocessing | `/home/azam/test/DeBCR/preproc_DeBCR.py` |
-| DeBCR inference (tester) | `/home/azam/test/DeBCR/tester_DeBCR.py` |
-| DeBCR weights (2D denoising) | `/home/azam/test/DeBCR/weights/2D_denoising/` |
-| Postprocessing script | `/home/azam/Downloads/debcr_postprocess.py` |
-
-Required Python packages in the `debcr` environment: **numpy**, **Pillow**,
-and **TensorFlow (CPU)**. No GPU or CUDA is needed.
-
-Make the script executable once:
+You can also install straight from GitHub without cloning:
 
 ```bash
-chmod +x run_debcr.sh
+pip install "pcm-qar[restore] @ git+https://github.com/azam-alif/pcm-qar"
+pcm-qar setup
 ```
 
----
+If you only want scoring and sorting, without restoration, install with `pip install .` and add `--no-restore` when you sort.
 
-## Part A — Get a quality score for any image
+`pcm-qar check` prints OK or FAIL for each part and tells you how to fix every FAIL.
 
-The `quality/` directory is a standalone, reference-free microscope image
-quality scorer. It returns a score on a 0–10 scale from the image pixels alone
-(sharpness, noise, exposure/contrast — no reference image, no training data,
-no neural network). See `quality/README.md` for the full internals.
+{{DEBCR_WEIGHTS_NOTE}}
 
-### Run on one image
+## 3. Quick start with the demo images
 
-From this repository root (`pcm-qar/`):
+The repository includes 10 demo images with ratings, so you can try everything at once.
 
 ```bash
-python quality/quality_score.py quality/images/1.bmp
+pcm-qar calibrate examples/demo/images examples/demo/ratings.csv
 ```
 
 Example output:
 
 ```
-Image: quality/images/1.bmp
-Quality Score: 6.95/10
+{{CALIBRATE_OUTPUT}}
 ```
 
-If your default Python lacks numpy/Pillow, use the environment that has them:
+This creates `weights.json`. Now score one image:
 
 ```bash
-/home/azam/micromamba/envs/debcr/bin/python quality/quality_score.py quality/images/1.bmp
+pcm-qar score examples/demo/images/1.bmp
 ```
 
-### Run on many images (shell loop)
+Scores of the demo images after this calibration:
+
+{{DEMO_SCORES_TABLE}}
+
+## 4. Use it on your own data
+
+### Step A — Rate your images (once)
+
+Pick **10 or more** images from your own microscope. Put them in one folder, for example `my_rated_images/`.
+
+Create a CSV file, for example `my_ratings.csv`, with two columns named `image` and `rating`:
+
+```csv
+image,rating
+img_001.tif,9
+img_002.tif,2
+img_003.tif,6
+```
+
+- `image` is the file name inside the folder.
+- `rating` is your own score from 0 (worst) to 10 (best).
+- **Use the whole range.** Include some very bad images (1–3), some middle images and some excellent ones (9–10). The program learns by comparing your images, so if all your ratings are between 5 and 6 it has little to learn from.
+- 10 images is enough. More (for example 30 or 100) is allowed and makes the result more reliable. File names can be anything, and the folder may contain extra images that are not in the CSV (they are ignored).
+- At least 9 rated images are required.
+
+### Step B — Calibrate (once per microscope setup)
 
 ```bash
-for f in quality/images/*.bmp; do
-    python quality/quality_score.py "$f"
-done
+pcm-qar calibrate my_rated_images/ my_ratings.csv
 ```
 
-### Collect scores into a file
+This writes `weights.json` in the current folder. Use `--out other_name.json` to save it somewhere else.
+
+Calibrate again if you change the microscope, the objective, the specimen type or the camera settings, because the meaning of "good" can change with them.
+
+### Step C — Sort a new session
 
 ```bash
-for f in quality/images/*.bmp; do
-    python quality/quality_score.py "$f" >> scores.txt
-done
+pcm-qar sort my_session/ --threshold 7
 ```
 
-### Interpreting the score
-
-- Range: **0 to 10** (higher is better).
-- Verdicts: **≥ 7.0 = Good**, **4.0–6.99 = Borderline**, **< 4.0 = Bad**.
-- Critical failure cap: extreme clipping (>15% of pixels) or SNR below 6 dB
-  caps the score at **3.9**.
-- The score measures physical signal integrity (sharpness, noise, exposure),
-  not whether the image shows the biology of interest.
-
----
-
-## Part B — Enhance / restore an image using DeBCR (offline, CPU)
-
-`run_debcr.sh` runs a 4-stage DeBCR **2D denoising** pipeline on one image and
-writes a restored PNG, a diagnostics PNG, and a JSON report.
-
-### Basic usage
-
-```bash
-./run_debcr.sh /path/to/your/image.tif
-```
-
-### With a custom output directory
-
-```bash
-./run_debcr.sh /path/to/your/image.tif /home/azam/test/my_output
-```
-
-If omitted, the output base defaults to
-`/home/azam/test/debcr_<IMAGE_STEM>`, where `<IMAGE_STEM>` is the input file
-name without its extension.
-
-### What the script does (4 stages)
-
-| Stage | Script | What happens |
-|---|---|---|
-| **[1/4] Preparing image** | `prepare_debcr_image.py` | Converts the input image to a DeBCR-compatible TIFF (`<stem>_debcr_compatible.tif`) in the `input/` folder. |
-| **[2/4] Preprocessing** | `DeBCR/preproc_DeBCR.py` | Splits the TIFF into patches and normalizes them into an `.npz` file (`<stem>_debcr_compatible.npz`) in the `preproc/` folder. |
-| **[3/4] Running DeBCR inference** | `DeBCR/tester_DeBCR.py` | Runs the 2D denoising model (CPU) on the preprocessed patches and writes `results.npz` to the `results/` folder. |
-| **[4/4] Postprocessing** | `debcr_postprocess.py` | Stitches patches back to full size, restores original dimensions, and writes the restored image, diagnostics, and report to the `postprocessed/` folder. |
-
-The patch grid (rows × cols) is computed automatically from the prepared TIFF
-size (patch size = 128 px): `rows = height // 128`, `cols = width // 128`.
-
-### Output directory structure
-
-Given input `image.tif` and default output base:
+Example output:
 
 ```
-/home/azam/test/debcr_image/
-├── input/
-│   └── image_debcr_compatible.tif
-├── preproc/
-│   └── image_debcr_compatible.npz
-├── results/
-│   └── results.npz
-└── postprocessed/
-    ├── image_23_restored.png      # restored (enhanced) image
-    ├── image_23_diagnostics.png   # diagnostic figure
-    └── report.json                # metrics report in JSON
+{{SORT_OUTPUT}}
 ```
 
-Use **`postprocessed/image_23_restored.png`** as the enhanced/restored image.
+The results appear in a new folder next to your session folder. Its name is the date and time of the run, for example `2026-12-12_14-30-05_sorted/`. Every run makes a new folder, so earlier results are never overwritten:
 
-### Example
-
-```bash
-# Clone once
-git clone --recurse-submodules https://github.com/azam-alif/ICPS.git pcm-qar
-cd pcm-qar
-chmod +x run_debcr.sh
-
-# 1) Score the original image
-python quality/quality_score.py my_image.tif
-
-# 2) Enhance/restore with DeBCR (CPU, no GPU)
-./run_debcr.sh my_image.tif
-
-# 3) Score the restored image to compare
-python quality/quality_score.py /home/azam/test/debcr_my_image/postprocessed/image_23_restored.png
+```
+2026-12-12_14-30-05_sorted/
+  good/        images with score >= 7
+  bad/         images with score < 7
+  restored/    restored version of every image in bad/ (PNG, same name)
+  scores.csv   every image, its score, where it went, and any problem
 ```
 
----
+Options:
 
-## Troubleshooting
+| Option | Meaning |
+|---|---|
+| `--threshold 7` | your cut-off score; default is 7 |
+| `--weights path/to/weights.json` | use a different calibration file (default: `weights.json` in the current folder) |
+| `--out folder` | choose the output folder yourself (it must not already contain files) |
+| `--no-restore` | only sort into `good/` and `bad/`; skip DeBCR |
 
-| Problem | Likely cause | Fix |
-|---|---|---|
-| `Error: Image file not found: ...` | Wrong path or missing file | Check the image path; use an absolute path |
-| `ModuleNotFoundError: No module named 'numpy'` / `PIL` | Wrong Python interpreter | Run with `/home/azam/micromamba/envs/debcr/bin/python` |
-| Script fails at DeBCR inference | Weights missing or path wrong | Verify `/home/azam/test/DeBCR/weights/2D_denoising/` exists |
-| Output images look wrong / size mismatch | Original dimensions not restored | Confirm the postprocess step received `--original-height` / `--original-width` (handled automatically by the script) |
-| Non-zero exit code | Invalid arguments | Usage: `./run_debcr.sh <image_path> [output_base_dir]` |
+One damaged or unreadable image never stops the run. It is listed in `scores.csv` with the reason, and all other images are still processed.
 
----
+### Other commands
 
-## Notes
+| Command | What it does |
+|---|---|
+| `pcm-qar score IMAGE` | prints the score of a single image |
+| `pcm-qar check` | checks the installation |
+| `pcm-qar setup` | downloads the restoration model weights |
+| `pcm-qar --help` | lists everything |
 
-- `run_debcr.sh` is configured for **CPU-only, offline** execution (no GPU,
-  no CUDA). It uses the `debcr` micromamba environment at
-  `/home/azam/micromamba/envs/debcr/bin/python`.
-- Several paths in the script are absolute and point to `/home/azam/...`. If
-  you copy this setup to another machine, edit `run_debcr.sh` and update
-  `PYTHON`, the DeBCR script paths, the weights path, and the postprocess
-  script path to match your system.
-- DeBCR model details (network, training, weights, example datasets) are in
-  `debcr-reconstruction/README.md` (the DeBCR submodule).
-- Quality scoring details are in `quality/README.md`.
+## 5. How the score works (short version)
 
-## Related documents
+For every image, 9 physical measurements are made:
 
-- `quality/README.md` — complete quality scorer usage guideline
-- `debcr-reconstruction/README.md` — upstream DeBCR documentation
+- **Sharpness:** Laplacian variance, spectral energy, spectral slope, edge width
+- **Noise:** signal-to-noise ratio
+- **Exposure and contrast:** clipping fraction, dynamic range, mean brightness, RMS contrast
+
+Each measurement is scaled between 0 and 1 using the lowest and highest values seen in your rated images (so that "0" is the worst of your images and "1" is the best). The 9 numbers are then combined with weights, and the weights are the part learned from your ratings:
+
+```
+Q = 10 × (w1·f1 + w2·f2 + ... + w9·f9)
+```
+
+If you picture the 9 scaled measurements as a 9-dimensional vector **f** and the weights as a vector **w**, the score is simply `10 × (w · f)`. The weights are never negative and add up to 1, so the score always stays between 0 and 10.
+
+Because the scaling comes from your rated images, the score tells you "how close is this image to the best and worst of *my* examples". A score is therefore comparable only with images made under similar conditions.
+
+The restoration uses **DeBCR** (a physics-informed neural network). It works on 128 × 128 pixel tiles, so faint tile edges can sometimes be visible in `restored/`. The program keeps the network output exactly as it is.
+
+## 6. Troubleshooting
+
+| Message or problem | What to do |
+|---|---|
+| `need at least 9 rated images` | add more rated images to the CSV |
+| `all ratings are identical` | rate a wider range of images |
+| `weights file not found` | run `pcm-qar calibrate` first, or pass `--weights` |
+| `TensorFlow is not installed` | `pip install -e ".[restore]"`, or use `--no-restore` |
+| `DeBCR weights not found` | run `pcm-qar setup` |
+| `pcm-qar setup` cannot download | check your internet connection and run it again; it is safe to repeat |
+| An image shows `error` in `scores.csv` | the file is damaged or in an unsupported format; supported: bmp, png, tif/tiff, jpg, 8-bit and 16-bit, grayscale or colour |
+| `pcm-qar: command not found` | activate your virtual environment, or use `python -m pcm_qar` |
+| Almost everything lands in `bad/` | your threshold may be too high for your own ratings; check `scores.csv` and your rated images, or lower `--threshold` |
+
+If something still fails, run `pcm-qar check` and read its output first.
+
+## 7. For developers
+
+See [developer.md](developer.md) for the code structure, libraries, file-by-file description and how to run the tests.
+
+## 8. Credits
+
+- Poster and method: A. Azam, M. A. S. Mahodi, M. E. Hoque, Department of Physics, Shahjalal University of Science and Technology, Sylhet, Bangladesh.
+- Restoration network: DeBCR, R. Li et al., *Communications Engineering* 5(1), 25 (2026), installed as the `debcr` Python package (https://github.com/DeBCR/DeBCR, MIT license); its trained model is downloaded by `pcm-qar setup`. Please cite it if you use the restoration results.
+
+## 9. License
+
+MIT License, see the file [LICENSE](LICENSE). You are free to use, copy, modify and share this software.
